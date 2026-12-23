@@ -237,6 +237,15 @@ extern "C" int pthread_cond_timedwait_relative_np(pthread_cond_t* cond_interface
   return __pthread_cond_timedwait(__get_internal_cond(cond_interface), mutex, false, abs_timeout);
 }
 
+// lte26007: 联芯老 blob (libems_adapter.so, emsd) 引用的历史私有符号。
+// 与 pthread_cond_timedwait_relative_np 同语义（相对 CLOCK_MONOTONIC 超时），
+// Q 的 bionic 已删除该导出名，这里补回以保证老 vendor blob 可链接。
+extern "C" int __pthread_cond_timedwait_relative(pthread_cond_t* cond_interface,
+                                                 pthread_mutex_t* mutex,
+                                                 const timespec* rel_timeout) {
+  return pthread_cond_timedwait_relative_np(cond_interface, mutex, rel_timeout);
+}
+
 extern "C" int pthread_cond_timeout_np(pthread_cond_t* cond_interface,
                                        pthread_mutex_t* mutex, unsigned ms) {
   timespec ts;

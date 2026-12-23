@@ -73,5 +73,12 @@ void* mmap64(void* addr, size_t size, int prot, int flags, int fd, off64_t offse
 }
 
 void* mmap(void* addr, size_t size, int prot, int flags, int fd, off_t offset) {
-  return mmap64(addr, size, prot, flags, fd, static_cast<off64_t>(offset));
+  // lte26007: legacy 32-bit vendor blobs (LC1860 H1 camera/JPEG encoder) pass a
+  // 32-bit off_t with bit 31 set for physical register mappings >= 0x80000000
+  // (e.g. /dev/on2map at 0xa0342000). Android 4.4 bionic shifted it to a mmap2
+  // page offset without rejecting negative off_t; the Android Q compatibility
+  // mmap() sign-extends it to a negative off64_t and mmap64() fails with EINVAL.
+  // Zero-extend the legacy 32-bit offset to preserve the old behavior.
+  return mmap64(addr, size, prot, flags, fd,
+                static_cast<off64_t>(static_cast<uint32_t>(offset)));
 }

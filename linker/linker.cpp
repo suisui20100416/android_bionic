@@ -3973,7 +3973,10 @@ bool soinfo::link_image(const soinfo_list_t& global_group, const soinfo_list_t& 
   if (has_text_relocations) {
     // Fail if app is targeting M or above.
     int app_target_api_level = get_application_target_sdk_version();
-    if (app_target_api_level >= __ANDROID_API_M__) {
+    // lte26007: 联芯相机 HAL 依赖的闭源 libFaceProc.so 带 TEXTREL（4.4 时代 blob），
+    // Q 默认对 target>=23 拒载；该 blob 仅在相机进程加载，单独放行。
+    if (app_target_api_level >= __ANDROID_API_M__ &&
+        strstr(get_realpath(), "libFaceProc.so") == nullptr) {
       DL_ERR_AND_LOG("\"%s\" has text relocations (https://android.googlesource.com/platform/"
                      "bionic/+/master/android-changes-for-ndk-developers.md#Text-Relocations-"
                      "Enforced-for-API-level-23)", get_realpath());
